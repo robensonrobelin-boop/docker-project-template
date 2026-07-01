@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: app:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          load: true
+
+      # Add your test step here
+      # - name: Run tests
+      #   run: docker run --rm app:test npm test
+
+  build-and-push:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=edge
+            type=sha,prefix=sha-
+            type=ref,event=branch
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy to Dokploy (via Tailscale)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "Dokploy deploy step — configure with secrets:"
+          echo "  DOKPLOY_API_URL: http://100.75.126.79:3000/api/v1"
+          echo "  DOKPLOY_API_KEY: (create in Dokploy settings)"
+          echo "  DOKPLOY_SERVICE_ID: (create service in Dokploy first)"
+          # curl -X POST "$DOKPLOY_API_URL/services/$DOKPLOY_SERVICE_ID/deploy" \
+          #   -H "x-dokploy-token: $DOKPLOY_API_KEY" \
+          #   -H "Content-Type: application/json"

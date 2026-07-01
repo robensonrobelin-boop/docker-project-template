@@ -1,0 +1,13 @@
+.git
+.github
+.env*
+!.env.example
+node_modules
+vendor
+dist
+build
+__pycache__
+*.md
+scripts/
+docker-compose*.yml
+.gitignore
