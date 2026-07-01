@@ -5,7 +5,7 @@
 # The key principle: build artifacts in stage 1, copy to slim stage 2.
 
 # ---- Build stage ----
-FROM node:22-slim AS builder
+FROM node:26-slim AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY . .
 RUN npm run build
 
 # ---- Runtime stage ----
-FROM node:22-slim AS runtime
+FROM node:26-slim AS runtime
 
 WORKDIR /app
 
