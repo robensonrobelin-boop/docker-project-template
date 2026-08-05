@@ -5,7 +5,7 @@
 # repo passes CI. Replace the build and runtime stages with your stack.
 
 # ---- Build stage ----
-FROM node:22-slim AS builder
+FROM node:25-slim AS builder
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN echo 'const http=require("http");const s=http.createServer((req,res)=>{if(re
 RUN npm run build
 
 # ---- Runtime stage ----
-FROM node:22-slim AS runtime
+FROM node:25-slim AS runtime
 
 WORKDIR /app
 
